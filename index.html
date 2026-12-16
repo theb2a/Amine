@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Le chemin des récompenses</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1e293b; --muted:#64748b;
+  --green:#22c55e; --green-d:#15803d;
+  --red:#fb7185; --red-d:#be123c;
+  --gold:#f59e0b; --gold-d:#b45309;
+  --blue:#3b82f6; --blue-d:#1d4ed8;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  font-family:'Baloo 2','Trebuchet MS',system-ui,sans-serif;color:var(--ink);
+  background:linear-gradient(180deg,#dbeafe 0%,#fef9c3 100%);
+  min-height:100vh;min-height:100dvh;
+  -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;
+}
+button{font-family:inherit;cursor:pointer}
+.app{max-width:760px;margin:0 auto;padding:12px 12px 28px;display:flex;flex-direction:column;gap:12px}
+header{text-align:center}
+h1{margin:2px 0 0;font-size:clamp(26px,6vw,40px);line-height:1.1;font-weight:800}
+h1 .name{color:#7c3aed}
+
+.bubble{
+  background:#fff;border-radius:22px;padding:10px 16px;min-height:58px;
+  font-size:clamp(18px,4.4vw,25px);font-weight:700;text-align:center;line-height:1.25;
+  box-shadow:0 4px 0 rgba(0,0,0,.08);display:flex;align-items:center;justify-content:center;
+}
+.bubble b{color:#7c3aed;font-size:1.25em}
+
+/* ---------- Plateau ---------- */
+.board{
+  position:relative;display:grid;grid-template-columns:repeat(5,1fr);grid-auto-rows:auto;
+  gap:clamp(7px,1.8vw,14px);padding:clamp(8px,2vw,14px);
+  background:rgba(255,255,255,.55);border-radius:26px;box-shadow:0 6px 0 rgba(0,0,0,.06);
+}
+.path{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;overflow:visible}
+.path polyline{fill:none;stroke:#cbd5e1;stroke-width:8;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:2 14}
+.path polyline.trail{stroke:#a78bfa;stroke-dasharray:none;stroke-width:9;opacity:.9}
+
+.cell{
+  position:relative;z-index:1;aspect-ratio:1;border-radius:18px;background:#fff;
+  border:4px solid var(--c);display:flex;flex-direction:column;align-items:center;justify-content:center;
+  box-shadow:0 4px 0 rgba(0,0,0,.1);transition:background .3s;overflow:hidden;
+}
+.cell .bignum{font-size:clamp(22px,6vw,42px);font-weight:800;color:var(--c);line-height:1}
+.cell .num{position:absolute;top:2px;left:8px;font-size:clamp(12px,2.8vw,18px);font-weight:800;color:var(--muted)}
+.cell .remoji{font-size:clamp(28px,8vw,56px);line-height:1;margin-top:6px}
+.cell .rname{font-size:clamp(9px,2.2vw,14px);font-weight:700;color:#92400e;line-height:1;text-align:center;padding:0 3px;margin-top:2px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cell.done{background:var(--cl)}
+.cell.done .bignum{color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.15)}
+.cell.reward{background:linear-gradient(180deg,#fffbeb,#fde68a);border-color:var(--gold);animation:glow 1.8s ease-in-out infinite}
+.cell.reward.done{background:linear-gradient(180deg,#fde68a,#fbbf24)}
+.cell.here{box-shadow:0 0 0 4px #fff,0 0 0 8px #a78bfa}
+@keyframes glow{0%,100%{box-shadow:0 4px 0 rgba(0,0,0,.1),0 0 0 0 rgba(245,158,11,.0)}50%{box-shadow:0 4px 0 rgba(0,0,0,.1),0 0 18px 4px rgba(245,158,11,.55)}}
+
+.start{
+  position:relative;z-index:1;aspect-ratio:1;border-radius:18px;grid-row:5;grid-column:1;
+  background:#fff;border:4px dashed #94a3b8;display:flex;flex-direction:column;align-items:center;justify-content:center;
+}
+.start span{font-size:clamp(24px,6vw,40px);line-height:1}
+.start small{font-size:clamp(12px,3vw,18px);font-weight:800;color:var(--muted)}
+.shelf{
+  position:relative;z-index:1;grid-row:5;grid-column:2 / 6;border-radius:18px;background:#fff;
+  border:4px solid #e9d5ff;display:flex;align-items:center;justify-content:space-around;gap:6px;padding:6px 10px;
+}
+.shelf .title{font-size:clamp(13px,3.2vw,19px);font-weight:800;color:#7c3aed;line-height:1.05;text-align:center}
+.trophy{position:relative;font-size:clamp(28px,7.5vw,48px);line-height:1;transition:transform .3s}
+.trophy.zero{filter:grayscale(1);opacity:.3}
+.trophy .count{
+  position:absolute;right:-10px;bottom:-6px;background:#7c3aed;color:#fff;border-radius:999px;
+  font-size:clamp(12px,3vw,17px);font-weight:800;min-width:24px;height:24px;line-height:24px;text-align:center;padding:0 5px;
+}
+.trophy.zero .count{display:none}
+.trophy.boing{animation:boing .7s}
+@keyframes boing{0%{transform:scale(1)}40%{transform:scale(1.6) rotate(-10deg)}70%{transform:scale(.9) rotate(6deg)}100%{transform:scale(1)}}
+
+.pawn{
+  position:absolute;z-index:5;left:0;top:0;width:var(--ps,60px);height:var(--ps,60px);
+  transform:translate(-50%,-58%);transition:left .32s ease-in-out,top .32s ease-in-out;pointer-events:none;
+}
+.pawn.fast{transition-duration:.09s}
+.pawn.slide{transition-duration:.6s}
+.pawn.instant{transition:none}
+.pawn span{display:block;text-align:center;line-height:1;font-size:calc(var(--ps,60px)*.82);filter:drop-shadow(0 5px 2px rgba(0,0,0,.28))}
+.pawn.hop span{animation:hop .32s ease-out}
+.pawn.fast.hop span{animation-duration:.09s}
+@keyframes hop{0%{transform:translateY(0) scale(1)}45%{transform:translateY(-42%) scale(1.15,1.1)}85%{transform:translateY(0) scale(1.1,.9)}100%{transform:translateY(0) scale(1)}}
+
+/* ---------- Boutons ---------- */
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.col{display:flex;flex-direction:column;align-items:stretch}
+.action{
+  border:none;border-radius:24px;padding:12px 8px 14px;color:#fff;font-weight:800;
+  box-shadow:0 7px 0 var(--sd);display:flex;flex-direction:column;align-items:center;gap:2px;
+  transition:transform .08s,box-shadow .08s,opacity .2s;
+}
+.action:active{transform:translateY(5px);box-shadow:0 2px 0 var(--sd)}
+.action:disabled{opacity:.55}
+.action .big{font-size:clamp(36px,9vw,56px);line-height:1}
+.action .lbl{font-size:clamp(19px,4.6vw,28px);line-height:1.1}
+.action .pts{font-size:clamp(16px,3.8vw,22px);background:rgba(255,255,255,.28);padding:0 14px;border-radius:999px;margin-top:4px}
+.good{background:var(--green);--sd:var(--green-d)}
+.bad{background:var(--red);--sd:var(--red-d)}
+.stepper{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;font-size:clamp(14px,3.4vw,18px);font-weight:700;color:var(--muted)}
+.stepper button{width:42px;height:42px;border-radius:50%;border:3px solid #cbd5e1;background:#fff;font-size:24px;font-weight:800;line-height:1;color:var(--ink);padding:0}
+.stepper b{min-width:26px;text-align:center;font-size:24px;color:var(--ink)}
+
+.takebtn{
+  display:none;border:none;border-radius:24px;padding:12px;background:var(--gold);color:#fff;
+  font-size:clamp(20px,4.8vw,28px);font-weight:800;box-shadow:0 7px 0 var(--gold-d);animation:pulse 1.4s ease-in-out infinite;
+}
+.takebtn.show{display:block}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
+
+.tools{display:flex;justify-content:space-between;gap:10px}
+.tool{border:none;background:rgba(255,255,255,.75);border-radius:999px;padding:8px 16px;font-size:17px;font-weight:700;color:var(--muted)}
+
+/* ---------- Fenêtres ---------- */
+.overlay{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:14px}
+.overlay.open{display:flex}
+.modal{
+  background:#fff;border-radius:30px;max-width:520px;width:100%;padding:20px 20px 22px;text-align:center;
+  animation:pop .4s cubic-bezier(.2,1.5,.4,1);max-height:94vh;overflow:auto;
+}
+@keyframes pop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+.modal .emoji{font-size:clamp(80px,22vw,120px);line-height:1.1;display:inline-block;animation:wiggle 1.2s ease-in-out infinite}
+@keyframes wiggle{0%,100%{transform:rotate(-8deg) scale(1)}50%{transform:rotate(8deg) scale(1.08)}}
+.modal h2{margin:4px 0 0;font-size:clamp(26px,6.5vw,36px);line-height:1.1}
+.modal p{margin:6px 0 16px;font-size:clamp(19px,4.8vw,25px);line-height:1.25}
+.choices{display:flex;flex-direction:column;gap:12px}
+.choice{border:none;border-radius:22px;padding:12px 10px;font-size:clamp(21px,5.2vw,27px);font-weight:800;color:#fff;box-shadow:0 6px 0 var(--sd);line-height:1.15}
+.choice:active{transform:translateY(4px);box-shadow:0 2px 0 var(--sd)}
+.choice small{display:block;font-size:.66em;font-weight:600;opacity:.95}
+.choice.take{background:var(--gold);--sd:var(--gold-d)}
+.choice.go{background:var(--blue);--sd:var(--blue-d)}
+.choice.later{background:#94a3b8;--sd:#64748b}
+
+/* Réglages */
+.settings{text-align:left}
+.settings h2{text-align:center}
+.settings .help{font-size:16px;color:var(--muted);background:#f8fafc;border-radius:14px;padding:8px 12px;margin:8px 0 6px;line-height:1.35}
+.settings fieldset{border:2px solid #e2e8f0;border-radius:16px;margin:12px 0 0;padding:8px 12px 12px}
+.settings legend{font-weight:800;font-size:18px;padding:0 6px}
+.row{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.row label{font-size:17px;font-weight:600}
+.row input[type=text]{flex:1;min-width:120px;font:inherit;font-size:17px;padding:6px 10px;border:2px solid #cbd5e1;border-radius:12px}
+.row select,.row input[type=number]{font:inherit;font-size:17px;padding:5px 8px;border:2px solid #cbd5e1;border-radius:12px;background:#fff}
+.row input[type=number]{width:72px}
+.row .re{font-size:30px;width:36px;text-align:center}
+.pawns{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.pawns button{font-size:30px;width:52px;height:52px;border-radius:14px;border:3px solid #e2e8f0;background:#fff;padding:0}
+.pawns button.sel{border-color:#7c3aed;background:#f5f3ff}
+.err{color:#be123c;font-weight:700;font-size:16px;min-height:22px;margin-top:8px;text-align:center}
+.sbtns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
+.sbtn{border:none;border-radius:14px;padding:10px 16px;font-size:17px;font-weight:800;color:#fff;background:#7c3aed}
+.sbtn.light{background:#e2e8f0;color:var(--ink)}
+.sbtn.warn{background:#fee2e2;color:#be123c}
+
+@media (max-width:480px){.cell .rname{display:none}.cell .remoji{margin-top:10px}.cell .num{font-size:11px;left:6px}}
+.confetti{position:fixed;top:-24px;width:11px;height:16px;z-index:60;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translate(var(--dx),110vh) rotate(var(--rot))}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>🏆 Le chemin <span id="titleName">d'<span class="name">Amine</span></span></h1>
+  </header>
+
+  <div class="bubble" id="bubble">C'est parti !</div>
+
+  <div class="board" id="board">
+    <svg class="path" id="path"><polyline id="pathline"/><polyline id="trail" class="trail"/></svg>
+    <div class="start" id="start"><span>🏁</span><small>Départ</small></div>
+    <div class="shelf" id="shelf"></div>
+    <div class="pawn instant" id="pawn"><span>🚀</span></div>
+  </div>
+
+  <button class="takebtn" id="takeBtn">🎁 Prendre ma récompense</button>
+
+  <div class="controls">
+    <div class="col">
+      <button class="action good" id="goodBtn">
+        <span class="big">👍</span><span class="lbl">Bonne action</span><span class="pts" id="goodPts">+2 pas</span>
+      </button>
+      <div class="stepper"><span>Pas :</span><button data-k="good" data-d="-1" aria-label="Moins">−</button><b id="goodVal">2</b><button data-k="good" data-d="1" aria-label="Plus">+</button></div>
+    </div>
+    <div class="col">
+      <button class="action bad" id="badBtn">
+        <span class="big">👎</span><span class="lbl">Oups !</span><span class="pts" id="badPts">−1 pas</span>
+      </button>
+      <div class="stepper"><span>Pas :</span><button data-k="bad" data-d="-1" aria-label="Moins">−</button><b id="badVal">1</b><button data-k="bad" data-d="1" aria-label="Plus">+</button></div>
+    </div>
+  </div>
+
+  <div class="tools">
+    <button class="tool" id="undoBtn">↩️ Annuler</button>
+    <button class="tool" id="settingsBtn">⚙️ Réglages</button>
+  </div>
+</div>
+
+<!-- Fenêtre récompense -->
+<div class="overlay" id="modal">
+  <div class="modal">
+    <div class="emoji" id="mEmoji">🎉</div>
+    <h2 id="mTitle">Bravo !</h2>
+    <p id="mText"></p>
+    <div class="choices" id="mChoices"></div>
+  </div>
+</div>
+
+<!-- Fenêtre réglages -->
+<div class="overlay" id="settings">
+  <div class="modal settings">
+    <h2>⚙️ Réglages du parent</h2>
+    <div class="help">
+      👍 fait avancer le pion, 👎 le fait reculer. Quand le pion arrive sur une récompense, l'enfant choisit :
+      la prendre (et repartir au départ) ou continuer vers la suivante. Tout est gardé dans ce navigateur.
+    </div>
+
+    <fieldset>
+      <legend>Enfant</legend>
+      <div class="row"><label for="sName">Prénom</label><input type="text" id="sName" maxlength="20"></div>
+      <div class="row"><label>Pion</label></div>
+      <div class="pawns" id="sPawns"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Points</legend>
+      <div class="row"><label for="sGood">👍 Bonne action : avancer de</label><input type="number" id="sGood" min="1" max="10"><label>pas</label></div>
+      <div class="row"><label for="sBad">👎 Mauvaise action : reculer de</label><input type="number" id="sBad" min="1" max="10"><label>pas</label></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Récompenses (dans l'ordre du chemin)</legend>
+      <div id="sRewards"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Son</legend>
+      <div class="row"><input type="checkbox" id="sSound"><label for="sSound">Sons et musique de victoire</label></div>
+      <div class="row"><input type="checkbox" id="sVoice"><label for="sVoice">Une voix dit « Bravo » à voix haute</label></div>
+    </fieldset>
+
+    <div class="err" id="sErr"></div>
+    <div class="sbtns">
+      <button class="sbtn" id="sSave">✅ Enregistrer</button>
+      <button class="sbtn light" id="sClose">Fermer</button>
+    </div>
+    <div class="sbtns">
+      <button class="sbtn warn" id="sResetPos">🏁 Remettre le pion au départ</button>
+      <button class="sbtn warn" id="sResetTrophies">🧹 Vider les trophées</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+const N = 20;               // 5 colonnes × 4 lignes
+const STEP_MS = 340;
+const PAWNS = ['🚀','🦁','🦖','🐱','⚽','🦸','🐼','🏎️','🦄','🐸'];
+const COLORS = ['#22c55e','#06b6d4','#8b5cf6','#f97316'];   // une couleur par ligne, du bas vers le haut
+const LIGHT  = ['#86efac','#67e8f9','#c4b5fd','#fdba74'];
+const KEY = 'chemin-recompenses-amine-v1';
+const DEFAULT = {
+  name:'Amine', pawn:'🚀', pos:0, good:2, bad:1,
+  rewards:[
+    {emoji:'🍪', name:'Collation spéciale', cell:5},
+    {emoji:'🧸', name:'Un jouet',           cell:12},
+    {emoji:'🎮', name:'Un jeu vidéo',       cell:20}
+  ],
+  trophies:[0,0,0], sound:true, voice:true, history:[]
+};
+
+const $ = s => document.querySelector(s);
+const clone = o => JSON.parse(JSON.stringify(o));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+
+let S = load();
+let busy = false;
+
+function load(){
+  try{
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (s && Array.isArray(s.rewards) && s.rewards.length === 3){
+      const m = Object.assign(clone(DEFAULT), s);
+      if (!Array.isArray(m.trophies) || m.trophies.length !== 3) m.trophies = [0,0,0];
+      if (!Array.isArray(m.history)) m.history = [];
+      m.pos = clamp(m.pos|0, 0, N);
+      return m;
+    }
+  }catch(e){}
+  return clone(DEFAULT);
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+
+/* ---------- Géométrie du chemin (serpentin qui monte) ---------- */
+// Case 1 en bas à gauche, on va vers la droite, on monte, on revient vers la gauche, etc.
+function coords(n){
+  const r = Math.floor((n-1)/5), c = (n-1) % 5;
+  return { row: 4 - r, col: (r % 2 === 0 ? c : 4 - c) + 1, line: r };
+}
+const rewardAt = n => S.rewards.findIndex(rw => rw.cell === n);
+const cellEl = n => n === 0 ? $('#start') : $('#board').querySelector('.cell[data-n="'+n+'"]');
+function center(el){ return { x: el.offsetLeft + el.offsetWidth/2, y: el.offsetTop + el.offsetHeight/2 }; }
+
+/* ---------- Construction ---------- */
+function buildBoard(){
+  const board = $('#board');
+  board.querySelectorAll('.cell').forEach(e => e.remove());
+  for (let n = 1; n <= N; n++){
+    const {row, col, line} = coords(n);
+    const d = document.createElement('div');
+    d.className = 'cell'; d.dataset.n = n;
+    d.style.gridRow = row; d.style.gridColumn = col;
+    d.style.setProperty('--c', COLORS[line]); d.style.setProperty('--cl', LIGHT[line]);
+    const ri = rewardAt(n);
+    if (ri >= 0){
+      const rw = S.rewards[ri];
+      d.classList.add('reward');
+      d.innerHTML = '<span class="num">'+n+'</span><span class="remoji">'+esc(rw.emoji)+'</span><span class="rname">'+esc(rw.name)+'</span>';
+    } else {
+      d.innerHTML = '<span class="bignum">'+n+'</span>';
+    }
+    board.insertBefore(d, $('#pawn'));
+  }
+  renderAll();
+}
+
+function layout(){
+  const c1 = cellEl(1);
+  if (!c1) return;
+  $('#board').style.setProperty('--ps', Math.round(c1.offsetWidth * .74) + 'px');
+  drawPath();
+  placePawn(S.pos, 'instant');
+}
+
+function drawPath(){
+  const board = $('#board'), svg = $('#path');
+  svg.setAttribute('viewBox', '0 0 '+board.clientWidth+' '+board.clientHeight);
+  const pts = [];
+  for (let n = 0; n <= N; n++){ const p = center(cellEl(n)); pts.push(p.x+','+p.y); }
+  $('#pathline').setAttribute('points', pts.join(' '));
+  $('#trail').setAttribute('points', pts.slice(0, S.pos + 1).join(' '));
+}
+
+function refreshCells(){
+  for (let n = 1; n <= N; n++){
+    const el = cellEl(n);
+    el.classList.toggle('done', n <= S.pos);
+    el.classList.toggle('here', n === S.pos);
+  }
+  const pts = $('#pathline').getAttribute('points');
+  if (pts) $('#trail').setAttribute('points', pts.split(' ').slice(0, S.pos + 1).join(' '));
+}
+
+function renderShelf(bumpIdx){
+  const shelf = $('#shelf');
+  let h = '<div class="title">Mes<br>trophées</div>';
+  S.rewards.forEach((rw, i) => {
+    const k = S.trophies[i] || 0;
+    h += '<div class="trophy'+(k ? '' : ' zero')+(i === bumpIdx ? ' boing' : '')+'" title="'+esc(rw.name)+'">'+esc(rw.emoji)+'<span class="count">'+k+'</span></div>';
+  });
+  shelf.innerHTML = h;
+}
+
+function renderControls(){
+  $('#goodVal').textContent = S.good; $('#badVal').textContent = S.bad;
+  $('#goodPts').textContent = '+' + S.good + (S.good > 1 ? ' pas' : ' pas');
+  $('#badPts').textContent  = '−' + S.bad + ' pas';
+  $('#pawn span').textContent = S.pawn;
+  const vowel = /^[aeiouyhàâäéèêëîïôöûüù]/i.test(S.name);
+  $('#titleName').innerHTML = (vowel ? "d'" : 'de ') + '<span class="name">' + esc(S.name) + '</span>';
+  document.title = 'Le chemin ' + (vowel ? "d'" : 'de ') + S.name;
+  $('#undoBtn').style.visibility = S.history.length ? 'visible' : 'hidden';
+  ['#goodBtn','#badBtn','#takeBtn'].forEach(s => $(s).disabled = busy);
+}
+
+function hint(){
+  const ri = rewardAt(S.pos);
+  const take = $('#takeBtn');
+  if (ri >= 0){
+    const rw = S.rewards[ri];
+    take.classList.add('show');
+    take.textContent = '🎁 Prendre : ' + rw.emoji + ' ' + rw.name;
+    return 'Tu es sur ' + esc(rw.emoji) + ' ! Tu la prends ou tu continues ?';
+  }
+  take.classList.remove('show');
+  const next = S.rewards.find(rw => rw.cell > S.pos);
+  if (next){
+    const d = next.cell - S.pos;
+    return 'Encore <b>' + d + '</b>&nbsp;pas jusqu\'à ' + esc(next.emoji) + '&nbsp;' + esc(next.name) + ' !';
+  }
+  return 'Tu es tout en haut ! 🏔️';
+}
+function say(html){ $('#bubble').innerHTML = '<span>' + html + '</span>'; }
+
+function renderAll(){
+  renderShelf(); renderControls(); layout(); refreshCells(); say(hint());
+}
+
+/* ---------- Pion ---------- */
+function placePawn(n, mode){
+  const pawn = $('#pawn'), el = cellEl(n);
+  if (!el) return;
+  pawn.classList.remove('instant','fast','slide');
+  if (mode && mode !== 'normal') pawn.classList.add(mode);
+  const p = center(el);
+  pawn.style.left = p.x + 'px'; pawn.style.top = p.y + 'px';
+  if (mode === 'normal' || mode === 'fast'){
+    pawn.classList.remove('hop'); void pawn.offsetWidth; pawn.classList.add('hop');
+  }
+}
+async function stepTo(n, back, fast){
+  placePawn(n, fast ? 'fast' : 'normal');
+  if (!fast) stepSound(n, back);
+  refreshCells();
+  await sleep(fast ? 110 : STEP_MS + 40);
+}
+
+/* ---------- Sons (générés, pas de fichier) ---------- */
+let ac = null;
+function unlockAudio(){
+  if (!ac){ try{ ac = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){} }
+  if (ac && ac.state === 'suspended') ac.resume();
+}
+function tone(freq, start, dur, type, vol, glideTo){
+  if (!S.sound || !ac) return;
+  const t = ac.currentTime + start;
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type || 'sine';
+  o.frequency.setValueAtTime(freq, t);
+  if (glideTo) o.frequency.exponentialRampToValueAtTime(glideTo, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol || .2, t + .02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(ac.destination);
+  o.start(t); o.stop(t + dur + .05);
+}
+function stepSound(n, back){
+  // la note monte quand on avance (une note de plus par case)
+  if (back) tone(260 * Math.pow(2, n/12), 0, .16, 'triangle', .16, 200 * Math.pow(2, n/12));
+  else tone(262 * Math.pow(2, n/12), 0, .16, 'triangle', .2);
+}
+function sadSound(){
+  tone(392,0,.28,'triangle',.14); tone(370,.3,.28,'triangle',.14);
+  tone(349,.6,.28,'triangle',.14); tone(330,.9,.6,'triangle',.14,290);
+}
+function victorySound(){
+  [523.25,659.25,783.99,1046.5].forEach((f,i) => { tone(f, i*.12, .22, 'square', .07); tone(f, i*.12, .25, 'triangle', .15); });
+  [1046.5,1318.5,1568].forEach(f => { tone(f, .5, .9, 'triangle', .12); });
+}
+function fanfare(){
+  const seq = [[392,0,.13],[392,.15,.13],[392,.3,.13],[523.25,.45,.45],[466.16,.95,.18],[523.25,1.15,.18],[659.25,1.35,.25],[783.99,1.6,.9]];
+  seq.forEach(([f,s,d]) => { tone(f, s, d, 'square', .06); tone(f, s, d+.05, 'triangle', .16); });
+  [523.25,659.25,783.99].forEach(f => tone(f, 1.6, 1, 'sine', .1));
+}
+function whoosh(){ tone(950, 0, .7, 'sine', .14, 160); tone(700, .05, .65, 'triangle', .06, 120); }
+function speak(text){
+  if (!S.voice || !('speechSynthesis' in window)) return;
+  try{
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'fr-FR';
+    const v = speechSynthesis.getVoices().find(v => /^fr/i.test(v.lang));
+    if (v) u.voice = v;
+    u.rate = .95; u.pitch = 1.15;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+if ('speechSynthesis' in window) speechSynthesis.getVoices();
+
+function confetti(n){
+  const colors = ['#f43f5e','#f59e0b','#22c55e','#3b82f6','#a855f7','#06b6d4','#facc15'];
+  for (let i = 0; i < n; i++){
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.style.left = (Math.random()*100) + 'vw';
+    c.style.background = colors[i % colors.length];
+    c.style.setProperty('--dx', (Math.random()*240 - 120) + 'px');
+    c.style.setProperty('--rot', (Math.random()*1440 - 720) + 'deg');
+    c.style.animationDuration = (1.8 + Math.random()*1.8) + 's';
+    c.style.animationDelay = (Math.random()*.5) + 's';
+    if (i % 3 === 0) c.style.borderRadius = '50%';
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 4500);
+  }
+}
+
+/* ---------- Fenêtre de choix ---------- */
+function showModal(o){
+  return new Promise(res => {
+    $('#mEmoji').textContent = o.emoji; $('#mTitle').innerHTML = o.title; $('#mText').innerHTML = o.text;
+    const box = $('#mChoices'); box.innerHTML = '';
+    o.buttons.forEach(b => {
+      const el = document.createElement('button');
+      el.className = 'choice ' + b.cls; el.innerHTML = b.html;
+      el.onclick = () => { unlockAudio(); $('#modal').classList.remove('open'); res(b.value); };
+      box.appendChild(el);
+    });
+    $('#modal').classList.add('open');
+  });
+}
+
+function rewardChoice(ri, left){
+  const rw = S.rewards[ri], next = S.rewards[ri+1];
+  const buttons = [{cls:'take', value:'take', html:'🎁 Je la prends !<small>et je repars au départ</small>'}];
+  if (next) buttons.push({cls:'go', value:'go', html:'🚀 Je continue !<small>pour aller jusqu\'à ' + esc(next.emoji) + ' ' + esc(next.name) + '</small>'});
+  else buttons.push({cls:'later', value:'later', html:'⏳ Plus tard<small>je la garderai pour un autre moment</small>'});
+  return showModal({
+    emoji: rw.emoji,
+    title: 'Bravo ' + esc(S.name) + ' ! 🎉',
+    text: 'Tu as atteint : <b>' + esc(rw.name) + '</b>',
+    buttons
+  });
+}
+
+async function takeReward(ri){
+  const rw = S.rewards[ri];
+  S.trophies[ri] = (S.trophies[ri] || 0) + 1;
+  save();
+  renderShelf(ri);
+  fanfare(); confetti(150);
+  setTimeout(() => speak('Bravo ' + S.name + ' ! Tu as gagné : ' + rw.name + ' !'), 600);
+  await showModal({
+    emoji: rw.emoji,
+    title: 'Récompense gagnée ! 🏆',
+    text: '<b>' + esc(rw.name) + '</b><br>Profite bien, ' + esc(S.name) + ' !',
+    buttons: [{cls:'go', value:'ok', html:'🏁 Retour au départ<small>pour une nouvelle aventure</small>'}]
+  });
+  whoosh();
+  say('C\'est reparti pour une nouvelle aventure ! 🚀');
+  while (S.pos > 0){ S.pos--; await stepTo(S.pos, true, true); }
+  placePawn(0, 'normal');
+  save();
+}
+
+/* ---------- Actions ---------- */
+function pushHistory(){
+  S.history.push({pos:S.pos, trophies:S.trophies.slice()});
+  if (S.history.length > 40) S.history.shift();
+}
+
+async function forward(steps){
+  let left = steps;
+  say('👍 Bravo ! <b>+' + steps + '</b>&nbsp;pas');
+  while (left > 0 && S.pos < N){
+    S.pos++; left--;
+    await stepTo(S.pos, false);
+    const ri = rewardAt(S.pos);
+    if (ri >= 0){
+      victorySound(); confetti(70);
+      setTimeout(() => speak('Bravo ' + S.name + ' ! Tu as atteint ' + S.rewards[ri].name + ' !'), 700);
+      save();
+      const choice = await rewardChoice(ri, left);
+      if (choice === 'take'){ await takeReward(ri); return; }
+      if (choice === 'later') return;
+      // 'go' : on continue avec les pas qui restent
+    }
+  }
+}
+
+async function backward(steps){
+  sadSound();
+  say('Oups ! <b>−' + steps + '</b>&nbsp;pas… Tu peux te rattraper 💪');
+  for (let i = 0; i < steps && S.pos > 0; i++){ S.pos--; await stepTo(S.pos, true); }
+  await sleep(500);
+}
+
+async function run(fn){
+  if (busy) return;
+  unlockAudio();
+  busy = true; renderControls();
+  try{ await fn(); } finally {
+    busy = false; save(); renderControls(); refreshCells(); say(hint());
+  }
+}
+
+$('#goodBtn').onclick = () => run(async () => { pushHistory(); await forward(S.good); });
+$('#badBtn').onclick  = () => run(async () => { pushHistory(); if (S.pos === 0){ sadSound(); say('Oups ! Tu es déjà au départ. On se rattrape ? 💪'); await sleep(1600); return; } await backward(S.bad); });
+$('#takeBtn').onclick = () => run(async () => {
+  const ri = rewardAt(S.pos); if (ri < 0) return;
+  pushHistory(); victorySound();
+  const choice = await rewardChoice(ri, 0);
+  if (choice === 'take') await takeReward(ri);
+});
+$('#undoBtn').onclick = () => {
+  if (busy || !S.history.length) return;
+  const h = S.history.pop();
+  S.pos = h.pos; S.trophies = h.trophies;
+  placePawn(S.pos, 'slide'); save(); renderShelf(); renderControls(); refreshCells(); say('↩️ Dernière action annulée');
+  setTimeout(() => { if (!busy) say(hint()); }, 1500);
+};
+document.querySelectorAll('.stepper button').forEach(b => b.onclick = () => {
+  const k = b.dataset.k; S[k] = clamp(S[k] + (+b.dataset.d), 1, 10); save(); renderControls();
+});
+
+/* ---------- Réglages ---------- */
+let draftPawn = S.pawn;
+function openSettings(){
+  if (busy) return;
+  $('#sName').value = S.name;
+  $('#sGood').value = S.good; $('#sBad').value = S.bad;
+  $('#sSound').checked = S.sound; $('#sVoice').checked = S.voice;
+  draftPawn = S.pawn;
+  const pw = $('#sPawns'); pw.innerHTML = '';
+  PAWNS.forEach(p => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = p;
+    if (p === draftPawn) b.classList.add('sel');
+    b.onclick = () => { draftPawn = p; pw.querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b)); };
+    pw.appendChild(b);
+  });
+  let opts = ''; for (let n = 1; n <= N; n++) opts += '<option value="'+n+'">case '+n+'</option>';
+  $('#sRewards').innerHTML = S.rewards.map((rw, i) =>
+    '<div class="row"><span class="re">'+esc(rw.emoji)+'</span>' +
+    '<input type="text" maxlength="24" id="sRn'+i+'" value="'+esc(rw.name)+'">' +
+    '<select id="sRc'+i+'">'+opts+'</select></div>').join('');
+  S.rewards.forEach((rw, i) => $('#sRc'+i).value = rw.cell);
+  $('#sErr').textContent = '';
+  $('#settings').classList.add('open');
+}
+function closeSettings(){ $('#settings').classList.remove('open'); }
+$('#settingsBtn').onclick = openSettings;
+$('#sClose').onclick = closeSettings;
+$('#sSave').onclick = () => {
+  const cells = [0,1,2].map(i => +$('#sRc'+i).value);
+  if (!(cells[0] < cells[1] && cells[1] < cells[2])){
+    $('#sErr').textContent = '⚠️ Les cases doivent être dans l\'ordre : ' + S.rewards[0].emoji + ' avant ' + S.rewards[1].emoji + ' avant ' + S.rewards[2].emoji + '.';
+    return;
+  }
+  S.rewards.forEach((rw, i) => {
+    rw.cell = cells[i];
+    const nm = $('#sRn'+i).value.trim(); if (nm) rw.name = nm;
+  });
+  S.name = $('#sName').value.trim() || 'Amine';
+  S.good = clamp(parseInt($('#sGood').value, 10) || 1, 1, 10);
+  S.bad  = clamp(parseInt($('#sBad').value, 10) || 1, 1, 10);
+  S.sound = $('#sSound').checked; S.voice = $('#sVoice').checked;
+  S.pawn = draftPawn;
+  save(); closeSettings(); buildBoard();
+};
+$('#sResetPos').onclick = () => {
+  pushHistory(); S.pos = 0; save(); closeSettings(); renderAll(); placePawn(0, 'slide');
+};
+$('#sResetTrophies').onclick = () => {
+  pushHistory(); S.trophies = [0,0,0]; save(); closeSettings(); renderAll();
+};
+
+// Raccourcis clavier pour le parent : flèche droite = bonne action, flèche gauche = oups
+document.addEventListener('keydown', e => {
+  if ($('#settings').classList.contains('open') || $('#modal').classList.contains('open')) return;
+  if (e.key === 'ArrowRight') $('#goodBtn').click();
+  if (e.key === 'ArrowLeft') $('#badBtn').click();
+});
+
+window.addEventListener('resize', layout);
+buildBoard();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+setTimeout(layout, 300);
+})();
+</script>
+</body>
+</html>
