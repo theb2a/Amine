@@ -1,10 +1,11 @@
-# Le chemin d'Amine 🏆
+# Les défis d'Amine 🎯
 
-Grille de récompenses (5 colonnes × 4 lignes) pour encourager les bonnes actions d'un enfant de 6 ans.
+Page pour encourager un enfant de 6 ans à réussir ses défis.
 
-- 👍 **Bonne action** : le pion avance (nombre de pas réglable).
-- 👎 **Oups !** : le pion recule.
-- 🍪 Collation spéciale, 🧸 jouet, 🎮 jeu vidéo : arrivé sur une récompense, l'enfant la prend (et repart au départ) ou continue vers la suivante.
-- ⚙️ Réglages : position et nom des récompenses, points, pion, son et voix.
+- On écrit un **défi** (ex. « Ranger ma chambre ») : il s'affiche en haut de la page. On peut avoir plusieurs défis.
+- 👍 **Bonne action** : le pion avance sur un chemin de 20 cases (nombre de pas réglable).
+- Les pas ne repartent jamais à zéro : 🍪 collation spéciale, 🧸 jouet, 🎮 jeu vidéo sont des étapes. Arrivé à la dernière, le défi est réussi.
+- ⚙️ Réglages : défi, position et nom des récompenses, pas, pion, son et voix, code famille.
+- La progression est enregistrée dans une base Supabase (tables `amine_*`), protégée par un code famille. Sans connexion, elle reste gardée sur l'appareil.
 
-Ouvrir `index.html` dans un navigateur. Tout fonctionne hors ligne et la progression est gardée dans le navigateur.
+En ligne : https://theb2a.github.io/Amine/
