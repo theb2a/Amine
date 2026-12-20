@@ -169,6 +169,24 @@ button{font-family:inherit;cursor:pointer}
 .item .t{flex:1;font-size:19px;font-weight:800;line-height:1.1}
 .item .t small{display:block;font-size:14px;font-weight:600;color:var(--muted)}
 
+.dembtn{display:none;width:100%;border:none;border-radius:22px;padding:10px 12px;background:var(--gold);color:#fff;font-size:clamp(19px,4.6vw,26px);font-weight:800;box-shadow:0 6px 0 var(--gold-d);animation:pulse 1.4s ease-in-out infinite}
+.dembtn.show{display:block}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
+.wait{text-align:center;font-size:clamp(16px,4vw,21px);font-weight:700;color:#b45309;min-height:26px;margin-top:6px}
+.action.ask{background:var(--blue);box-shadow:0 7px 0 var(--blue-d)}
+.action.ask:active{box-shadow:0 2px 0 var(--blue-d)}
+.quoi{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.quoi button{border:3px solid #e2e8f0;background:#fff;border-radius:20px;padding:10px 6px;font-size:clamp(16px,4vw,20px);font-weight:800;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:2px}
+.quoi button span{font-size:clamp(40px,11vw,56px);line-height:1}
+.quoi button:active{background:#eff6ff;border-color:var(--blue)}
+.dem{display:flex;align-items:center;gap:10px;border:3px solid #e2e8f0;border-radius:18px;padding:8px 10px;background:#fff}
+.dem .ic{font-size:34px}
+.dem .t{flex:1;font-size:18px;font-weight:800;line-height:1.1;text-align:left}
+.dem .t small{display:block;font-size:14px;font-weight:600;color:var(--muted)}
+.dem button{border:none;border-radius:14px;padding:8px 10px;font-size:17px;font-weight:800;color:#fff}
+.dem .ok{background:var(--green)} .dem .no{background:#f87171}
+body.enfant .parent-only{display:none!important}
+body:not(.enfant) .enfant-only{display:none!important}
 .confetti{position:fixed;top:-24px;width:11px;height:16px;z-index:60;pointer-events:none;animation:fall linear forwards}
 @keyframes fall{to{transform:translate(var(--dx),110vh) rotate(var(--rot))}}
 @media (max-width:480px){.cell .rname{display:none}.cell .remoji{margin-top:10px}.cell .num{font-size:11px;left:6px}}
@@ -184,6 +202,8 @@ button{font-family:inherit;cursor:pointer}
 
   <div class="bubble" id="bubble"><span>Chargement…</span></div>
 
+  <button class="dembtn parent-only" id="demBtn">🙋 Demandes</button>
+
   <div class="board" id="board">
     <svg class="path" id="path"><polyline id="pathline"/><polyline id="trail" class="trail"/></svg>
     <div class="start" id="start"><span>🏁</span><small>Départ</small></div>
@@ -196,13 +216,45 @@ button{font-family:inherit;cursor:pointer}
       <span class="big">👍</span>
       <span class="txt"><span class="lbl">Bonne action !</span><span class="pts" id="goodPts">+2 pas</span></span>
     </button>
-    <div class="stepper"><span>Pas :</span><button data-d="-1" aria-label="Moins">−</button><b id="goodVal">2</b><button data-d="1" aria-label="Plus">+</button></div>
+    <div class="wait enfant-only" id="waitInfo"></div>
+    <div class="stepper parent-only"><span>Pas :</span><button data-d="-1" aria-label="Moins">−</button><b id="goodVal">2</b><button data-d="1" aria-label="Plus">+</button></div>
   </div>
 
   <div class="tools">
-    <button class="tool" id="undoBtn">↩️ Annuler</button>
+    <button class="tool parent-only" id="undoBtn">↩️ Annuler</button>
+    <button class="tool enfant-only" id="keyBtn">🔑</button>
     <span class="sync" id="sync"></span>
-    <button class="tool" id="settingsBtn">⚙️ Réglages</button>
+    <button class="tool parent-only" id="settingsBtn">⚙️ Réglages</button>
+    <button class="tool enfant-only" id="refreshBtn">🔄</button>
+  </div>
+</div>
+
+<!-- Enfant : qu'est-ce que tu as fait ? -->
+<div class="overlay" id="quoiBox">
+  <div class="modal">
+    <h2>🙋 Qu'est-ce que tu as fait ?</h2>
+    <div class="quoi" id="quoiList"></div>
+    <div class="sbtns"><button class="sbtn light" id="quoiClose">Retour</button></div>
+  </div>
+</div>
+
+<!-- Enfant : code -->
+<div class="overlay" id="setup">
+  <div class="modal form">
+    <h2>🔑 Code enfant</h2>
+    <div class="help">Un adulte entre ici le code enfant. Il est gardé sur cet appareil.</div>
+    <div class="row"><input type="password" class="big" id="setupCode" maxlength="80" autocomplete="off"></div>
+    <div class="err" id="setupErr"></div>
+    <div class="sbtns"><button class="sbtn" id="setupOk">✅ OK</button><button class="sbtn light" id="setupClose">Fermer</button></div>
+  </div>
+</div>
+
+<!-- Parent : demandes à valider -->
+<div class="overlay" id="demBox">
+  <div class="modal form">
+    <h2>🙋 Demandes à valider</h2>
+    <div class="list" id="demList"></div>
+    <div class="sbtns"><button class="sbtn light" id="demClose">Fermer</button></div>
   </div>
 </div>
 
@@ -222,7 +274,7 @@ button{font-family:inherit;cursor:pointer}
     <h2>🎯 Les défis</h2>
     <div class="list" id="dList"></div>
     <div class="sbtns">
-      <button class="sbtn" id="dNew">➕ Nouveau défi</button>
+      <button class="sbtn parent-only" id="dNew">➕ Nouveau défi</button>
       <button class="sbtn light" id="dClose">Fermer</button>
     </div>
   </div>
@@ -283,7 +335,8 @@ button{font-family:inherit;cursor:pointer}
     <fieldset>
       <legend>Base de données</legend>
       <div class="row"><label for="sCode">Code famille</label><input type="password" id="sCode" maxlength="80" autocomplete="off"></div>
-      <div class="help" style="margin-top:8px">Le même code sur chaque appareil (tablette, téléphone…) fait voir la même progression.</div>
+      <div class="help" style="margin-top:8px">Le même code sur chaque appareil (tablette, téléphone…) fait voir la même progression.<br>
+      🙋 L'interface de l'enfant est la page <b>enfant.html</b> (à ouvrir sur son appareil, avec le code enfant) : il demande des pas, et tu les acceptes ou refuses ici.</div>
     </fieldset>
 
     <div class="err" id="sErr"></div>
@@ -316,9 +369,13 @@ const DEFAULT_REWARDS = [
   {emoji:'🧸', name:'Un jouet',           cell:12},
   {emoji:'🎮', name:'Un jeu vidéo',       cell:20}
 ];
-const PREFS_KEY = 'defis-amine-prefs-v1';
-const CACHE_KEY = 'defis-amine-cache-v1';
-const PREFS_DEFAULT = {name:'Amine', pawn:'🚀', good:2, sound:true, voice:true, code:'', currentId:null};
+const ENFANT = /(^|[?&])enfant\b/.test(location.search.slice(1)) || /enfant\.html$/.test(location.pathname);
+if (ENFANT) document.body.classList.add('enfant');
+const PREFS_KEY = 'defis-amine-prefs-v1' + (ENFANT ? '-enfant' : '');
+const CACHE_KEY = 'defis-amine-cache-v1' + (ENFANT ? '-enfant' : '');
+const QUOI = [['🧹','J\'ai rangé'],['🤝','J\'ai aidé'],['😊','J\'ai été gentil'],['📚','J\'ai lu ou travaillé'],['🍽️','J\'ai bien mangé'],['⭐','Autre chose']];
+let ATTENTE = [];
+const PREFS_DEFAULT = {name:'Amine', pawn:'🚀', good:2, sound:true, voice:true, code:'', currentId:null, seen:[]};
 
 const $ = s => document.querySelector(s);
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -348,7 +405,7 @@ async function rpc(fn, args){
   });
   if (!r.ok){
     let msg = ''; try{ msg = (await r.json()).message || ''; }catch(e){}
-    const err = new Error(msg || ('HTTP ' + r.status)); err.code = /code famille/i.test(msg) ? 'badcode' : 'net'; throw err;
+    const err = new Error(msg || ('HTTP ' + r.status)); err.code = /code (famille|enfant)/i.test(msg) ? 'badcode' : (/trop de demandes/i.test(msg) ? 'trop' : 'net'); err.msg = msg; throw err;
   }
   const t = await r.text(); return t ? JSON.parse(t) : null;
 }
@@ -376,6 +433,7 @@ function logEvent(d, pas, recompense){
   queue(() => rpc('amine_log', {p_defi_id:d.id, p_pas:pas, p_pos:d.pos, p_recompense:recompense || null}));
 }
 async function pull(){
+  if (ENFANT) return childPull(false);
   if (!dbReady()){ setSync('bad', DB_URL.startsWith('https://') ? '⚠️ Entre le code famille dans Réglages' : ''); return; }
   setSync('ok', '⏳ Synchronisation…');
   try{
@@ -493,15 +551,19 @@ function deName(n){ return (/^[aeiouyhàâäéèêëîïôöûüù]/i.test(n) ? 
 function renderControls(){
   const d = cur();
   $('#goodVal').textContent = P.good;
-  $('#goodPts').textContent = '+' + P.good + ' pas';
+  $('#goodPts').textContent = ENFANT ? 'Demander des pas' : '+' + P.good + ' pas';
   $('#pawn span').textContent = P.pawn;
   $('#undoBtn').style.visibility = history.length ? 'visible' : 'hidden';
   $('#goodBtn').disabled = busy || !d || d.termine;
+  if (ENFANT){
+    const n = ATTENTE.length;
+    $('#waitInfo').textContent = n ? '⏳ ' + n + (n > 1 ? ' demandes attendent' : ' demande attend') + ' d\'être validée' + (n > 1 ? 's' : '') : '';
+  }
 }
 function hint(){
   const d = cur();
-  if (!d) return 'Appuie sur le défi en haut pour en écrire un ✏️';
-  if (d.termine) return '🏆 Bravo ' + esc(P.name) + ', défi réussi ! Choisis un nouveau défi en haut.';
+  if (!d) return ENFANT ? 'Pas encore de défi. Demande à un adulte d\'en écrire un ✏️' : 'Appuie sur le défi en haut pour en écrire un ✏️';
+  if (d.termine) return '🏆 Bravo ' + esc(P.name) + ', défi réussi !' + (ENFANT ? '' : ' Choisis un nouveau défi en haut.');
   const next = d.rewards.find((rw, i) => rw.cell > d.pos && !d.earned[i]);
   if (next) return 'Encore <b>' + (next.cell - d.pos) + '</b>&nbsp;pas jusqu\'à ' + esc(next.emoji) + '&nbsp;' + esc(next.name) + ' !';
   return 'Continue, tu y es presque ! 💪';
@@ -598,6 +660,29 @@ function showModal(o){
 }
 
 /* ---------- Avancer ---------- */
+async function celebrate(d, ri, left){
+  const rw = d.rewards[ri];
+  renderShelf(ri); refreshCells();
+  if (ri === 2){
+    fanfare(); confetti(180);
+    setTimeout(() => speak('Bravo ' + P.name + ' ! Défi réussi ! Tu as gagné : ' + rw.name + ' !'), 700);
+    await showModal({
+      emoji:'🏆', title:'Défi réussi ! 🎉',
+      text:'<b>' + esc(d.titre) + '</b><br>Tu as gagné : ' + esc(rw.emoji) + ' <b>' + esc(rw.name) + '</b>',
+      buttons:[{cls:'take', value:'ok', html:'🥳 Youpi !'}]
+    });
+    return;
+  }
+  victorySound(); confetti(90);
+  setTimeout(() => speak('Bravo ' + P.name + ' ! Tu as gagné : ' + rw.name + ' !'), 700);
+  const next = d.rewards[ri + 1];
+  await showModal({
+    emoji: rw.emoji, title:'Bravo ' + esc(P.name) + ' ! 🎉',
+    text:'Tu as gagné : <b>' + esc(rw.name) + '</b><br>Prochaine étape : ' + esc(next.emoji) + ' ' + esc(next.name),
+    buttons:[{cls:'go', value:'go', html:'🚀 On continue !' + (left ? '<small>encore ' + left + ' pas à faire</small>' : '')}]
+  });
+}
+
 async function forward(steps){
   const d = cur();
   let left = steps;
@@ -609,28 +694,10 @@ async function forward(steps){
     const ri = rewardAt(d.pos);
     if (ri >= 0 && !d.earned[ri]){
       d.earned[ri] = true;
-      const rw = d.rewards[ri], isLast = ri === 2;
-      if (isLast) d.termine = true;
-      persist(d); logEvent(d, 0, rw.name);
-      renderShelf(ri); refreshCells();
-      if (isLast){
-        fanfare(); confetti(180);
-        setTimeout(() => speak('Bravo ' + P.name + ' ! Défi réussi ! Tu as gagné : ' + rw.name + ' !'), 700);
-        await showModal({
-          emoji:'🏆', title:'Défi réussi ! 🎉',
-          text:'<b>' + esc(d.titre) + '</b><br>Tu as gagné : ' + esc(rw.emoji) + ' <b>' + esc(rw.name) + '</b>',
-          buttons:[{cls:'take', value:'ok', html:'🥳 Youpi !'}]
-        });
-        return;
-      }
-      victorySound(); confetti(90);
-      setTimeout(() => speak('Bravo ' + P.name + ' ! Tu as gagné : ' + rw.name + ' !'), 700);
-      const next = d.rewards[ri + 1];
-      await showModal({
-        emoji: rw.emoji, title:'Bravo ' + esc(P.name) + ' ! 🎉',
-        text:'Tu as gagné : <b>' + esc(rw.name) + '</b><br>Prochaine étape : ' + esc(next.emoji) + ' ' + esc(next.name),
-        buttons:[{cls:'go', value:'go', html:'🚀 On continue !' + (left ? '<small>encore ' + left + ' pas à faire</small>' : '')}]
-      });
+      if (ri === 2) d.termine = true;
+      persist(d); logEvent(d, 0, d.rewards[ri].name);
+      await celebrate(d, ri, left);
+      if (ri === 2) return;
     }
   }
 }
@@ -643,7 +710,13 @@ async function run(fn){
     busy = false; renderHeader(); renderControls(); refreshCells(); say(hint());
   }
 }
-$('#goodBtn').onclick = () => run(async () => {
+if (ENFANT){
+  $('#goodBtn').classList.add('ask');
+  $('#goodBtn').querySelector('.big').textContent = '🙋';
+  $('#goodBtn').querySelector('.lbl').textContent = 'J\'ai fait une bonne action !';
+  $('#goodPts').classList.add('enfant-fixed');
+}
+$('#goodBtn').onclick = () => ENFANT ? openQuoi() : run(async () => {
   const d = cur(); if (!d || d.termine) return;
   history.push({id:d.id, pos:d.pos, earned:d.earned.slice(), termine:d.termine});
   if (history.length > 40) history.shift();
@@ -670,7 +743,7 @@ document.querySelectorAll('.stepper button').forEach(b => b.onclick = () => {
 /* ---------- Liste des défis ---------- */
 function openDefis(){
   if (busy) return;
-  if (!DEFIS.length){ openNouveau(); return; }
+  if (!DEFIS.length){ if (!ENFANT) openNouveau(); return; }
   const list = $('#dList'); list.innerHTML = '';
   DEFIS.slice().reverse().forEach(d => {
     const b = document.createElement('button');
@@ -800,6 +873,152 @@ $('#sDelete').onclick = () => {
   closeSettings(); buildBoard();
 };
 
+/* ---------- Interface enfant ---------- */
+async function childPull(animate){
+  if (!P.code){ setSync('bad', '🔑 Il faut le code enfant'); return; }
+  try{
+    const r = await rpc('amine_enfant_load');
+    const remote = (r.defis || []).map(normalize);
+    const old = new Map(DEFIS.map(d => [d.id, clone(d)]));
+    ATTENTE = r.attente || [];
+    const seen = new Set(P.seen || []);
+    const fresh = (r.decidees || []).filter(x => !seen.has(x.id));
+    P.seen = (r.decidees || []).map(x => x.id); savePrefs();
+    DEFIS = remote; saveCache();
+    setSync('ok', '☁️ À jour');
+    pickCurrent();
+    if (!animate || busy){ if (!busy) buildBoard(); return; }
+    for (const x of fresh){
+      const q = QUOI.find(z => z[1] === x.quoi) || ['⭐', x.quoi];
+      if (x.statut === 'acceptee'){
+        const dd = DEFIS.find(z => z.id === x.defi_id);
+        if (dd){ P.currentId = dd.id; savePrefs(); }
+        await showModal({emoji:'✅', title:'Demande acceptée !', text: esc(q[0]) + ' ' + esc(x.quoi) + '<br><b>+' + (x.pas|0) + ' pas</b> 🎉', buttons:[{cls:'go', value:'ok', html:'🚀 Je regarde mon pion !'}]});
+      } else {
+        await showModal({emoji:'🤔', title:'Pas cette fois', text: esc(q[0]) + ' ' + esc(x.quoi) + '<br>Cette demande n\'est pas validée. Tu peux réessayer ! 💪', buttons:[{cls:'later', value:'ok', html:'D\'accord'}]});
+      }
+    }
+    const d = cur(), o = d && old.get(d.id);
+    if (o && d.pos > o.pos) await run(() => replay(o, d));
+    else buildBoard();
+  }catch(e){
+    setSync('bad', e.code === 'badcode' ? '⚠️ Code enfant incorrect' : '⚠️ Pas de connexion');
+    if (e.code === 'badcode') openSetup();
+  }
+}
+async function replay(o, d){
+  const target = {pos:d.pos, earned:d.earned.slice(), termine:d.termine};
+  d.pos = o.pos; d.earned = o.earned.slice(); d.termine = o.termine;
+  buildBoard(); await sleep(300);
+  say('👍 Bravo ! <b>+' + (target.pos - o.pos) + '</b>&nbsp;pas');
+  while (d.pos < target.pos){
+    d.pos++;
+    await stepTo(d.pos);
+    const ri = rewardAt(d.pos);
+    if (ri >= 0 && target.earned[ri] && !d.earned[ri]){
+      d.earned[ri] = true;
+      await celebrate(d, ri, target.pos - d.pos);
+    }
+  }
+  d.earned = target.earned; d.termine = target.termine; saveCache();
+}
+function openSetup(){
+  $('#setupCode').value = P.code || ''; $('#setupErr').textContent = '';
+  $('#setup').classList.add('open');
+}
+$('#setupOk').onclick = async () => {
+  P.code = $('#setupCode').value.trim(); savePrefs();
+  $('#setup').classList.remove('open');
+  await childPull(false);
+};
+$('#setupClose').onclick = () => $('#setup').classList.remove('open');
+$('#keyBtn').onclick = openSetup;
+$('#refreshBtn').onclick = () => childPull(true);
+
+function openQuoi(){
+  const d = cur(); if (!d || d.termine || busy) return;
+  if (ATTENTE.length >= 3){
+    showModal({emoji:'⏳', title:'Patience !', text:'Tu as déjà ' + ATTENTE.length + ' demandes qui attendent. On les regarde bientôt !', buttons:[{cls:'later', value:'ok', html:'D\'accord'}]});
+    return;
+  }
+  const box = $('#quoiList'); box.innerHTML = '';
+  QUOI.forEach(([ic, txt]) => {
+    const b = document.createElement('button');
+    b.innerHTML = '<span>' + ic + '</span>' + esc(txt);
+    b.onclick = () => sendDemande(d, txt, ic);
+    box.appendChild(b);
+  });
+  $('#quoiBox').classList.add('open');
+}
+$('#quoiClose').onclick = () => $('#quoiBox').classList.remove('open');
+async function sendDemande(d, txt, ic){
+  $('#quoiBox').classList.remove('open');
+  unlockAudio();
+  try{
+    await rpc('amine_demander', {p_defi_id:d.id, p_quoi:txt});
+    tone(660,0,.15,'triangle',.18); tone(880,.15,.25,'triangle',.18);
+    ATTENTE.push({defi_id:d.id, quoi:txt}); renderControls();
+    speak('Demande envoyée !');
+    await showModal({emoji:ic, title:'Demande envoyée ! ⏳', text:'<b>' + esc(txt) + '</b><br>Un adulte va la regarder. Ton pion avancera quand elle sera acceptée.', buttons:[{cls:'go', value:'ok', html:'👍 Super !'}]});
+  }catch(e){
+    const t = e.code === 'trop' ? 'Tu as déjà beaucoup de demandes qui attendent.' : (e.code === 'badcode' ? 'Le code enfant n\'est pas bon.' : 'Pas de connexion. Réessaie dans un moment.');
+    await showModal({emoji:'😕', title:'Oups…', text:t, buttons:[{cls:'later', value:'ok', html:'D\'accord'}]});
+  }
+}
+
+/* ---------- Parent : demandes à valider ---------- */
+let DEMANDES = [];
+function timeAgo(iso){
+  const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (m < 1) return 'à l\'instant';
+  if (m < 60) return 'il y a ' + m + ' min';
+  const h = Math.round(m / 60); if (h < 24) return 'il y a ' + h + ' h';
+  return 'il y a ' + Math.round(h / 24) + ' j';
+}
+async function pollDemandes(){
+  if (ENFANT || !dbReady()) return;
+  try{ DEMANDES = (await rpc('amine_demandes')) || []; }catch(e){ return; }
+  const n = DEMANDES.length, btn = $('#demBtn');
+  btn.classList.toggle('show', n > 0);
+  btn.textContent = '🙋 ' + P.name + ' a ' + n + (n > 1 ? ' demandes' : ' demande') + ' à valider';
+  if ($('#demBox').classList.contains('open')) renderDemandes();
+}
+function renderDemandes(){
+  const list = $('#demList'); list.innerHTML = '';
+  if (!DEMANDES.length){ list.innerHTML = '<div class="help">Aucune demande en attente 👍</div>'; return; }
+  DEMANDES.forEach(dm => {
+    const q = QUOI.find(z => z[1] === dm.quoi) || ['⭐', dm.quoi];
+    const el = document.createElement('div'); el.className = 'dem';
+    el.innerHTML = '<span class="ic">' + q[0] + '</span><span class="t">' + esc(dm.quoi) + '<small>' + esc(dm.titre || '') + ' · ' + timeAgo(dm.created_at) + '</small></span>';
+    const ok = document.createElement('button'); ok.className = 'ok'; ok.textContent = '✅ +' + P.good;
+    const no = document.createElement('button'); no.className = 'no'; no.textContent = '❌';
+    ok.onclick = () => decide(dm, true); no.onclick = () => decide(dm, false);
+    el.appendChild(ok); el.appendChild(no); list.appendChild(el);
+  });
+}
+$('#demBtn').onclick = () => { if (busy) return; renderDemandes(); $('#demBox').classList.add('open'); };
+$('#demClose').onclick = () => $('#demBox').classList.remove('open');
+async function decide(dm, ok){
+  if (busy) return;
+  DEMANDES = DEMANDES.filter(x => x.id !== dm.id);
+  const d = DEFIS.find(x => x.id === dm.defi_id);
+  if (!ok || !d || d.termine){
+    queue(() => rpc('amine_decider', {p_id:dm.id, p_ok:ok, p_pas:0}));
+    renderDemandes(); pollAfter(); return;
+  }
+  $('#demBox').classList.remove('open');
+  if (P.currentId !== d.id){ P.currentId = d.id; savePrefs(); history = []; buildBoard(); }
+  await run(async () => {
+    history.push({id:d.id, pos:d.pos, earned:d.earned.slice(), termine:d.termine});
+    const before = d.pos;
+    await forward(P.good);
+    persist(d); logEvent(d, d.pos - before, 'demande : ' + dm.quoi);
+    queue(() => rpc('amine_decider', {p_id:dm.id, p_ok:true, p_pas:d.pos - before}));
+  });
+  pollAfter();
+}
+function pollAfter(){ setTimeout(pollDemandes, 1500); }
+
 document.addEventListener('keydown', e => {
   if (document.querySelector('.overlay.open')) return;
   if (e.key === 'ArrowRight') $('#goodBtn').click();
@@ -815,7 +1034,15 @@ window.addEventListener('resize', layout);
   pickCurrent();
   buildBoard();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
-  if (!DEFIS.length) openNouveau();
+  if (ENFANT){
+    if (!P.code) openSetup();
+    setInterval(() => { if (!document.hidden && !busy && !document.querySelector('.overlay.open')) childPull(true); }, 8000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && !busy) childPull(true); });
+  } else {
+    if (!DEFIS.length) openNouveau();
+    pollDemandes();
+    setInterval(() => { if (!document.hidden) pollDemandes(); }, 15000);
+  }
 })();
 })();
 </script>
